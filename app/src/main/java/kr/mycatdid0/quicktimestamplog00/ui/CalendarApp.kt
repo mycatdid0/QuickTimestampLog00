@@ -34,6 +34,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -57,6 +58,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -432,6 +435,7 @@ private fun QuickEntryScreen(
     }
     var titleToDelete by remember { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
+    var settingsMenuExpanded by remember { mutableStateOf(false) }
 
     LaunchedEffect(defaultCalendarId, calendars) {
         if (calendars.isNotEmpty() && calendars.none { it.id == selectedCalendarId }) {
@@ -450,12 +454,55 @@ private fun QuickEntryScreen(
     val endMillis = endDateTime.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
     val validRange = endMillis >= startMillis
 
+    fun submitEntry() {
+        if (saving) return
+        when {
+            !hasPermissions -> onRequestPermissions()
+            title.isBlank() ->
+                Toast.makeText(context, "제목을 입력해 주세요.", Toast.LENGTH_SHORT).show()
+            selectedCalendarId == NO_CALENDAR_ID ->
+                Toast.makeText(context, "저장할 캘린더를 선택해 주세요.", Toast.LENGTH_SHORT).show()
+            !validRange ->
+                Toast.makeText(context, "종료 시각은 시작 시각보다 빠를 수 없습니다.", Toast.LENGTH_SHORT).show()
+            else -> {
+                saving = true
+                onSave(title.trim(), selectedCalendarId, startMillis, endMillis) {
+                    saving = false
+                }
+            }
+        }
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text("빠른 기록") },
                 actions = {
-                    TextButton(onClick = onSettings, enabled = !saving) { Text("설정") }
+                    Button(onClick = ::submitEntry, enabled = !saving) { Text("완료") }
+                    Box {
+                        IconButton(
+                            onClick = { settingsMenuExpanded = true },
+                            enabled = !saving
+                        ) {
+                            Text(
+                                text = "⋮",
+                                modifier = Modifier.clearAndSetSemantics { contentDescription = "더보기" },
+                                style = MaterialTheme.typography.titleLarge
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = settingsMenuExpanded,
+                            onDismissRequest = { settingsMenuExpanded = false }
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text("설정") },
+                                onClick = {
+                                    settingsMenuExpanded = false
+                                    onSettings()
+                                }
+                            )
+                        }
+                    }
                 }
             )
         },
@@ -472,22 +519,7 @@ private fun QuickEntryScreen(
                     enabled = !saving
                 ) { Text("취소") }
                 Button(
-                    onClick = {
-                        if (!hasPermissions) {
-                            onRequestPermissions()
-                        } else if (title.isBlank()) {
-                            Toast.makeText(context, "제목을 입력해 주세요.", Toast.LENGTH_SHORT).show()
-                        } else if (selectedCalendarId == NO_CALENDAR_ID) {
-                            Toast.makeText(context, "저장할 캘린더를 선택해 주세요.", Toast.LENGTH_SHORT).show()
-                        } else if (!validRange) {
-                            Toast.makeText(context, "종료 시각은 시작 시각보다 빠를 수 없습니다.", Toast.LENGTH_SHORT).show()
-                        } else {
-                            saving = true
-                            onSave(title.trim(), selectedCalendarId, startMillis, endMillis) {
-                                saving = false
-                            }
-                        }
-                    },
+                    onClick = ::submitEntry,
                     modifier = Modifier.weight(1f),
                     enabled = !saving
                 ) {
