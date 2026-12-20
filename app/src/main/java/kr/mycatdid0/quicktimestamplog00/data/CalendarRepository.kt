@@ -12,7 +12,8 @@ import java.util.TimeZone
     val id: Long,
     val name: String,
     val accountName: String,
-    val isPrimary: Boolean
+    val isPrimary: Boolean,
+    val color: Int?
 ) {
     val displayName: String
         get() = if (accountName.isBlank()) name else "$name · $accountName"
@@ -37,7 +38,8 @@ object CalendarRepository {
             CalendarContract.Calendars._ID,
             CalendarContract.Calendars.CALENDAR_DISPLAY_NAME,
             CalendarContract.Calendars.ACCOUNT_NAME,
-            CalendarContract.Calendars.IS_PRIMARY
+            CalendarContract.Calendars.IS_PRIMARY,
+            CalendarContract.Calendars.CALENDAR_COLOR
         )
         val selection = "${CalendarContract.Calendars.VISIBLE} = 1 AND " +
             "${CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL} >= ?"
@@ -64,13 +66,17 @@ object CalendarRepository {
                 val primaryColumn = cursor.getColumnIndexOrThrow(
                     CalendarContract.Calendars.IS_PRIMARY
                 )
+                val colorColumn = cursor.getColumnIndexOrThrow(
+                    CalendarContract.Calendars.CALENDAR_COLOR
+                )
                 while (cursor.moveToNext()) {
                     add(
                         CalendarOption(
                             id = cursor.getLong(idColumn),
                             name = cursor.getString(nameColumn).orEmpty(),
                             accountName = cursor.getString(accountColumn).orEmpty(),
-                            isPrimary = cursor.getInt(primaryColumn) == 1
+                            isPrimary = cursor.getInt(primaryColumn) == 1,
+                            color = if (cursor.isNull(colorColumn)) null else cursor.getInt(colorColumn)
                         )
                     )
                 }

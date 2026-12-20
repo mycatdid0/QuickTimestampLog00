@@ -27,6 +27,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -53,6 +54,8 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -670,11 +673,23 @@ private fun CalendarSelector(
 ) {
     var expanded by remember { mutableStateOf(false) }
     val selectedCalendar = calendars.firstOrNull { it.id == selectedCalendarId }
+    val calendarColor = selectedCalendar?.color?.let { Color(it).copy(alpha = 1f) }
+    val buttonColors = if (calendarColor == null) {
+        ButtonDefaults.outlinedButtonColors()
+    } else {
+        // At this luminance, black and white have equal contrast against the background.
+        val textColor = if (calendarColor.luminance() > 0.179f) Color.Black else Color.White
+        ButtonDefaults.outlinedButtonColors(
+            containerColor = calendarColor,
+            contentColor = textColor
+        )
+    }
 
     Box {
         OutlinedButton(
             onClick = { expanded = true },
             enabled = enabled,
+            colors = buttonColors,
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(
